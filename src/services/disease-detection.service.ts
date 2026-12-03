@@ -12,7 +12,10 @@ export const diseaseDetectionService = {
     const formData = new FormData();
     formData.append('image', image);
 
-    const { data } = await api.post<unknown>(API_ENDPOINTS.diseaseDetection.analyze, formData);
+    const { data } = await api.post<unknown>(API_ENDPOINTS.diseaseDetection.analyze, formData, {
+      headers: { 'Content-Type': undefined },
+      timeout: 60_000,
+    });
 
     if (!isObject(data)) return {};
     if (isObject(data.data)) return data.data;

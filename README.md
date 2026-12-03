@@ -37,7 +37,8 @@ The project is under active development. The working application includes accoun
 | Dashboard farm totals and server/device-local report activity | Implemented |
 | Rule-based reports from saved farm profiles and persistent report history | Implemented |
 | Email delivery | Implemented through a configured SMTP server |
-| Password-reset endpoints, disease-analysis backend, crop-recommendation backend, weather backend, AI chat backend | Not implemented in this backend |
+| Leaf disease analysis from a photo | Implemented with the pretrained CropGuard ONNX classifier |
+| Password-reset endpoints, crop-recommendation backend, weather backend, AI chat backend | Not implemented in this backend |
 | Vercel frontend | Vite build and client-side routing configured in `vercel.json` |
 
 The frontend contains screens and API clients for some unfinished features. A screen or declared client endpoint does not imply that a corresponding backend API is available. See [Planned and incomplete work](#planned-and-incomplete-work).
@@ -58,7 +59,7 @@ The frontend contains screens and API clients for some unfinished features. A sc
 
 - Connect weather and forecast screens to a real weather service.
 - Implement AI Chat backend functionality.
-- Implement disease-image analysis and crop recommendation backend functionality.
+- Implement crop recommendation backend functionality.
 - Add AI-powered report analysis only after suitable data sources, safety constraints, and service integrations are defined.
 - Implement password reset endpoints.
 - Set up production API hosting and monitoring.
@@ -373,9 +374,15 @@ Content-Type: application/json
 
 The endpoint returns HTTP 201 with `{"report":{...}}` and stores the report. The generated content only reflects recorded farm profile fields. It identifies unavailable crop-health observations, weather readings, soil-test measurements, or yield data as appropriate; it does not fabricate an assessment from absent measurements.
 
+### Leaf disease analysis
+
+`POST /api/v1/disease-detection/analyze` accepts a multipart `image` field (JPG, PNG, or WEBP, up to 4 MB and 24 megapixels). Sign in with a verified account before uploading. The API returns the predicted crop and condition with a model score.
+
+The backend downloads a pinned, 23 MB [CropGuard ONNX model](https://huggingface.co/AbhiCommits/cropguard-models) (CC BY-SA 4.0) on its first valid request and caches the inference session per process. The backend needs outbound HTTPS access to Hugging Face. Uploaded photos are processed by AgriSensing and are not sent to Hugging Face. Use a single leaf against a plain background. The classifier covers 38 crop/condition classes and its performance on field photos has not been established.
+
 ### Routes declared by the frontend but not registered by this backend
 
-The frontend has API clients or screens for disease detection, crop recommendation, weather, AI chat, and some profile/auth operations. Their paths do **not** appear in the registered backend routers and will not work against this API yet. Do not treat entries in the frontend endpoint constants as available backend endpoints.
+The frontend has API clients or screens for crop recommendation, weather, AI chat, and some profile/auth operations. Their paths do **not** appear in the registered backend routers and will not work against this API yet. Do not treat entries in the frontend endpoint constants as available backend endpoints.
 
 ## Deploy the frontend on Vercel
 
@@ -470,7 +477,7 @@ There is no repository-specific contribution guide or code-formatting command be
 - AI-assisted report analysis using explicitly sourced data and transparent limitations.
 - Weather provider integration.
 - AI Chat service.
-- Disease detection and crop recommendation backends.
+- Crop recommendation backend.
 - Password reset.
 - Backend hosting, monitoring, and operational guidance.
 

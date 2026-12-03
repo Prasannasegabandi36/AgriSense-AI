@@ -10,7 +10,7 @@ import { Alert, Button, Card, CardBody, CardHeader } from '@/components/ui';
 import { diseaseDetectionService } from '@/services/disease-detection.service';
 import type { DiseaseDetectionResult } from '@/types';
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const MAX_FILE_SIZE = 4 * 1024 * 1024;
 
 function valueFor(result: DiseaseDetectionResult, keys: string[]): unknown {
   return keys.map((key) => result[key]).find((value) => value !== undefined && value !== null && value !== '');
@@ -55,12 +55,12 @@ export function DiseaseDetection() {
     setError(null);
     setResult(null);
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setError('Please choose an image file.');
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setError('Please choose a JPG, PNG, or WEBP image.');
       return;
     }
     if (file.size > MAX_FILE_SIZE) {
-      setError('Image must be smaller than 10 MB.');
+      setError('Image must be 4 MB or smaller.');
       return;
     }
     setImage(file);
@@ -82,7 +82,7 @@ export function DiseaseDetection() {
         ? requestError.status
         : undefined;
       if (status === 404) {
-        setError('Disease analysis is not implemented by this backend yet. No result was generated.');
+        setError('This deployment is missing the disease analysis endpoint.');
         return;
       }
       const message = requestError && typeof requestError === 'object' && 'message' in requestError
@@ -115,7 +115,7 @@ export function DiseaseDetection() {
           <CardHeader>
             <div>
               <h2 className="font-display text-base font-semibold">Upload an image</h2>
-              <p className="mt-0.5 text-sm text-foreground-muted">JPG, PNG, or WEBP up to 10 MB.</p>
+              <p className="mt-0.5 text-sm text-foreground-muted">JPG, PNG, or WEBP up to 4 MB.</p>
             </div>
             <MdOutlineBugReport className="h-5 w-5 text-primary-600" aria-hidden="true" />
           </CardHeader>
@@ -123,7 +123,7 @@ export function DiseaseDetection() {
             <input
               ref={inputRef}
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               className="sr-only"
               onChange={(event) => chooseImage(event.target.files?.[0])}
             />
@@ -134,10 +134,10 @@ export function DiseaseDetection() {
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-3">
                   <p className="min-w-0 truncate text-sm text-foreground-muted">{image?.name}</p>
                   <div className="flex gap-2">
-                    <Button type="button" variant="outline" size="sm" leftIcon={<MdOutlineRefresh />} onClick={() => inputRef.current?.click()}>
+                    <Button type="button" variant="outline" size="sm" disabled={isAnalyzing} leftIcon={<MdOutlineRefresh />} onClick={() => inputRef.current?.click()}>
                       Change
                     </Button>
-                    <Button type="button" variant="ghost" size="sm" leftIcon={<MdOutlineDeleteOutline />} onClick={() => { setImage(null); setResult(null); }}>
+                    <Button type="button" variant="ghost" size="sm" disabled={isAnalyzing} leftIcon={<MdOutlineDeleteOutline />} onClick={() => { setImage(null); setResult(null); }}>
                       Remove
                     </Button>
                   </div>
@@ -151,7 +151,7 @@ export function DiseaseDetection() {
               >
                 <MdOutlineCloudUpload className="h-10 w-10 text-primary-600" aria-hidden="true" />
                 <span className="mt-3 text-sm font-semibold text-foreground">Choose a crop image</span>
-                <span className="mt-1 text-sm text-foreground-muted">A clear, well-lit leaf or plant photo works best.</span>
+                <span className="mt-1 text-sm text-foreground-muted">Use a clear photo of one leaf against a plain background.</span>
               </button>
             )}
 
@@ -202,9 +202,9 @@ export function DiseaseDetection() {
             {result && hasResultData && (
               <div className="space-y-5">
                 <div className="rounded-xl bg-primary-50 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-primary-700">Detection</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-primary-700">Model prediction</p>
                   <p className="mt-1 text-xl font-semibold text-foreground">{disease ?? 'Result received'}</p>
-                  {confidence && <p className="mt-1 text-sm text-foreground-muted">Confidence: {confidence}</p>}
+                  {confidence && <p className="mt-1 text-sm text-foreground-muted">Model score: {confidence}</p>}
                 </div>
 
                 {recommendations.length > 0 && <AdviceList title="Recommendations" items={recommendations} />}
@@ -229,7 +229,7 @@ export function DiseaseDetection() {
         </Card>
       </div>
 
-      <p className="mt-5 text-xs text-foreground-muted">AI analysis is a decision-support tool. Confirm treatment decisions with a qualified crop specialist.</p>
+      <p className="mt-5 text-xs text-foreground-muted">This model covers a limited set of crops and can be wrong on field photos. Confirm treatment decisions with a qualified crop specialist.</p>
     </div>
   );
 }
