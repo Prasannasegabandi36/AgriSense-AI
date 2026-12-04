@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { MdOutlineChatBubbleOutline, MdOutlineSend } from 'react-icons/md';
 import { Alert, Button, Card, CardBody, Input } from '@/components/ui';
-import { aiChatService } from '@/services/ai-chat.service';
+import { aiChatService, type ChatTurn } from '@/services/ai-chat.service';
 
-interface Message {
-  role: 'user' | 'assistant';
-  content: string;
+interface Message extends ChatTurn {
   id: number;
 }
 
@@ -20,7 +18,6 @@ function getErrorMessage(error: unknown): string {
 export function AIChat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState('');
-  const [conversationId, setConversationId] = useState<string>();
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -40,8 +37,7 @@ export function AIChat() {
     const userMessage: Message = { id: Date.now(), role: 'user', content: text };
     setMessages((previous) => [...previous, userMessage]);
     try {
-      const reply = await aiChatService.sendMessage(text, conversationId);
-      if (reply.conversationId) setConversationId(reply.conversationId);
+      const reply = await aiChatService.sendMessage(text, messages);
       setMessages((previous) => [
         ...previous,
         { id: Date.now() + 1, role: 'assistant', content: reply.content },
@@ -102,7 +98,7 @@ export function AIChat() {
           </form>
         </CardBody>
       </Card>
-      <p className="mt-3 text-xs text-foreground-muted">AI guidance can be incomplete. Verify important growing decisions with a qualified advisor.</p>
+      <p className="mt-3 text-xs text-foreground-muted">Messages are sent to the AI provider. Avoid sharing personal information. Verify important growing decisions with a qualified advisor.</p>
     </div>
   );
 }
